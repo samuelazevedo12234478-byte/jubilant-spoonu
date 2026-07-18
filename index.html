@@ -3,7 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Jogo VR - Detector de Mão</title>
+    <title>Meta Quest Style VR - Espaço 3D</title>
+    
+    <script src="https://aframe.io/releases/1.4.2/aframe.min.js"></script>
     
     <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
     <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
@@ -14,74 +16,126 @@
             margin: 0;
             padding: 0;
         }
-        body {
-            background-color: #000;
-            font-family: Arial, sans-serif;
-            overflow: hidden;
-            width: 100vw;
-            height: 100vh;
-        }
-        /* Câmera escondida para usarmos apenas o Canvas desenhado */
-        #webcam {
-            display: none;
-        }
-        /* Tela cheia para o jogo */
-        #canvas {
+        body, html {
             width: 100%;
             height: 100%;
-            transform: scaleX(-1); /* Espelha a câmera para parecer um espelho */
+            overflow: hidden;
+            background-color: #000;
         }
-        /* Botão virtual estilo VR */
-        #vr-button {
+        /* Câmera real rodando ao fundo */
+        #webcam {
             position: absolute;
-            top: 20%;
-            left: 50%;
-            transform: translate(-50%, -50%);
-            padding: 20px 40px;
-            font-size: 20px;
-            font-weight: bold;
-            color: white;
-            background: rgba(255, 0, 100, 0.6);
-            border: 3px solid #ff0064;
-            border-radius: 15px;
-            box-shadow: 0 0 20px #ff0064;
-            text-shadow: 0 0 5px black;
-            pointer-events: none; /* Ignora o clique real do dedo na tela, só aceita o VR */
-            transition: all 0.3s;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            z-index: 1;
         }
-        /* Contador flutuante */
-        #timer-display {
+        /* Canvas da mão verde sobreposto à câmera */
+        #hand-canvas {
             position: absolute;
-            top: 35%;
-            left: 50%;
-            transform: translate(-50%, -50%);
-            font-size: 48px;
-            color: #00ffcc;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 2;
+            pointer-events: none;
+        }
+        /* O mundo 3D fica por cima de tudo, mas transparente para ver a câmera */
+        a-scene {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 3;
+        }
+        /* Contador VR flutuante clássico acompanhando o dedo */
+        #vr-timer {
+            position: absolute;
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            background: rgba(0, 255, 150, 0.9);
+            color: #000;
+            font-family: Arial, sans-serif;
             font-weight: bold;
-            text-shadow: 0 0 10px #00ffcc;
             display: none;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            pointer-events: none;
+            z-index: 100;
+            box-shadow: 0 0 15px #00ff99;
         }
     </style>
 </head>
 <body>
 
     <video id="webcam" autoplay playsinline></video>
-    <canvas id="canvas"></canvas>
-    <div id="vr-button">ABRIR YOUTUBE</div>
-    <div id="timer-display">3</div>
+    <canvas id="hand-canvas"></canvas>
+    
+    <div id="vr-timer">2</div>
+
+    <a-scene vr-mode-ui="enabled: false" embedded style="background: transparent;">
+        
+        <a-entity id="camera-rig">
+            <a-camera id="vr-camera" look-controls="magicWindowTrackingEnabled: true; touchEnabled: false;">
+                <a-entity id="laser" raycaster="objects: .vr-btn; showLine: false;"></a-entity>
+            </a-camera>
+        </a-entity>
+
+        <a-sky id="env-sky" material="opacity: 0; transparent: true; shader: flat;" radius="10"></a-sky>
+
+        <a-entity id="main-panel" position="0 0 -2.5">
+            
+            <a-plane width="3.2" height="1.8" color="#141923" material="opacity: 0.85; transparent: true; shader: flat; border: 2px solid #00ffcc;" class="panel-bg"></a-plane>
+
+            <a-text value="ESPACOS VIRTUAIS" position="-1.4 0.6 0.05" width="4" color="#00ffcc" font="monospace"></a-text>
+
+            <a-plane class="vr-btn" data-action="sky" data-color="#ff9933" position="-1 0.2 0.05" width="0.6" height="0.3" color="#333" 
+                     text="value: Praia; align: center; width: 3.5; color: #fff;"></a-plane>
+                     
+            <a-plane class="vr-btn" data-action="sky" data-color="#0055ff" position="-0.3 0.2 0.05" width="0.6" height="0.3" color="#333" 
+                     text="value: Cidade; align: center; width: 3.5; color: #fff;"></a-plane>
+
+            <a-plane class="vr-btn" data-action="sky" data-color="#4c0099" position="0.4 0.2 0.05" width="0.6" height="0.3" color="#333" 
+                     text="value: Espaco; align: center; width: 3.5; color: #fff;"></a-plane>
+
+            <a-plane class="vr-btn" data-action="sky" data-color="#ff5500" position="1.1 0.2 0.05" width="0.6" height="0.3" color="#333" 
+                     text="value: Deserto; align: center; width: 3.5; color: #fff;"></a-plane>
+
+            <a-text value="INTERFACE DE COMANDO" position="-1.4 -0.1 0.05" width="4" color="#ff0064" font="monospace"></a-text>
+
+            <a-plane class="vr-btn" data-action="hide-panel" position="-0.8 -0.5 0.05" width="1.2" height="0.3" color="#ff0064" 
+                     text="value: OCULTAR PAINEL; align: center; width: 3.5; color: #fff;"></a-plane>
+
+            <a-plane class="vr-btn" data-action="sky" data-color="transparent" position="0.6 -0.5 0.05" width="1.2" height="0.3" color="#555" 
+                     text="value: LIMPAR AMBIENTE; align: center; width: 3.5; color: #fff;"></a-plane>
+        </a-entity>
+
+        <a-plane id="emergency-btn" class="vr-btn" data-action="show-panel" position="1.5 1.2 -2.5" width="0.3" height="0.3" color="#00ffcc" visible="false"
+                 text="value: O; align: center; width: 6; color: #000;"></a-plane>
+
+    </a-scene>
 
     <script>
         const video = document.getElementById('webcam');
-        const canvas = document.getElementById('canvas');
+        const canvas = document.getElementById('hand-canvas');
         const ctx = canvas.getContext('2d');
-        const vrButton = document.getElementById('vr-button');
-        const timerDisplay = document.getElementById('timer-display');
+        const vrTimer = document.getElementById('vr-timer');
+        
+        // Elementos do A-Frame
+        const raycaster = document.getElementById('laser').components.raycaster;
+        const sky = document.getElementById('env-sky');
+        const mainPanel = document.getElementById('main-panel');
+        const emergencyBtn = document.getElementById('emergency-btn');
 
+        let hoverElement = null;
         let hoverStartTime = null;
-        let isHovering = false;
-        const TIME_TO_CLICK = 3000; // 3 segundos em milissegundos
+        const TIME_TO_CLICK = 2000; // 2 segundos focando o dedo indicador no botão
 
-        // Ajusta o tamanho do canvas para preencher a tela do celular
         function resizeCanvas() {
             canvas.width = window.innerWidth;
             canvas.height = window.innerHeight;
@@ -89,7 +143,7 @@
         window.addEventListener('resize', resizeCanvas);
         resizeCanvas();
 
-        // Configuração do MediaPipe Hands
+        // Inicializa o detector estável de mãos do MediaPipe
         const hands = new Hands({
             locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
         });
@@ -97,133 +151,140 @@
         hands.setOptions({
             maxNumHands: 1,
             modelComplexity: 1,
-            minDetectionConfidence: 0.5,
-            minTrackingConfidence: 0.5
+            minDetectionConfidence: 0.6,
+            minTrackingConfidence: 0.6
         });
 
         hands.onResults(onResults);
 
-        // Ativa a câmera traseira ou frontal do celular
-        const camera = new Camera(video, {
-            onFrame: async () => {
-                await hands.send({ image: video });
-            },
-            width: 640,
-            height: 480
+        const cameraStream = new Camera(video, {
+            onFrame: async () => { await hands.send({ image: video }); },
+            width: 640, height: 480, facingMode: 'environment'
         });
-        camera.start();
+        cameraStream.start();
 
-        // Função que processa os pontos da mão na tela
         function onResults(results) {
-            // Desenha a imagem da câmera de fundo
             ctx.save();
             ctx.clearRect(0, 0, canvas.width, canvas.height);
-            ctx.drawImage(results.image, 0, 0, canvas.width, canvas.height);
-
-            let fingerX = -1;
-            let fingerY = -1;
+            
+            // NÃO desenha a imagem do vídeo no canvas! O vídeo roda em plano de fundo nativo via CSS
+            // Isso evita travamentos e atrasos na renderização do celular.
 
             if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
                 const landmarks = results.multiHandLandmarks[0];
 
-                // Desenha os "ossos" (linhas conectando as dobradiças)
-                drawConnections(landmarks);
+                // Desenha as linhas e articulações VERDE NEON estables
+                drawNeonSkeleton(landmarks);
 
-                // Desenha os pontos das dobradiças
-                for (let i = 0; i < landmarks.length; i++) {
-                    const pt = landmarks[i];
-                    const x = pt.x * canvas.width;
-                    const y = pt.y * canvas.height;
+                // Ponta do indicador (Landmark 8)
+                const indexTip = landmarks[8];
+                const fx = indexTip.x * canvas.width;
+                const fy = indexTip.y * canvas.height;
 
-                    ctx.beginPath();
-                    ctx.arc(x, y, 6, 0, 2 * Math.PI);
-                    ctx.fillStyle = i === 8 ? '#00ffcc' : '#ff0064'; // Dedo indicador fica verde limão
-                    ctx.fill();
-                }
-
-                // Ponto número 8 é a ponta do Dedo Indicador
-                const indexFingerTip = landmarks[8];
-                // Como a tela está espelhada no CSS, precisamos rebater o X para a lógica bater certinho
-                fingerX = (1 - indexFingerTip.x) * canvas.width;
-                fingerY = indexFingerTip.y * canvas.height;
-
-                // Verifica se o indicador está em cima do botão
-                checkButtonHover(fingerX, fingerY);
+                // Processa a colisão do seu dedo físico com os botões virtuais 3D
+                processVrPhysics(fx, fy);
             } else {
-                resetTimer();
+                hideTimer();
             }
-
             ctx.restore();
         }
 
-        // Função para desenhar as linhas entre os pontos da mão
-        function drawConnections(landmarks) {
-            ctx.strokeStyle = 'rgba(0, 255, 200, 0.8)';
-            ctx.lineWidth = 4;
+        function drawNeonSkeleton(landmarks) {
+            ctx.strokeStyle = '#00ffcc';
+            ctx.lineWidth = 5;
+            ctx.shadowColor = '#00ffcc';
+            ctx.shadowBlur = 10;
 
-            // Pares de pontos que se conectam para formar a mão
-            const connections = [
-                [0,1], [1,2], [2,3], [3,4],       // Polegar
-                [0,5], [5,6], [6,7], [7,8],       // Indicador
-                [9,10], [10,11], [11,12],         // Médio
-                [13,14], [14,15], [15,16],        // Anelar
-                [0,17], [17,18], [18,19], [19,20],// Mínimo
-                [5,9], [9,13], [13,17]            // Palma
+            const links = [
+                [0,1], [1,2], [2,3], [3,4], [0,5], [5,6], [6,7], [7,8],
+                [9,10], [10,11], [11,12], [13,14], [14,15], [15,16],
+                [0,17], [17,18], [18,19], [19,20], [5,9], [9,13], [13,17]
             ];
 
-            connections.forEach(([p1, p2]) => {
-                const pt1 = landmarks[p1];
-                const pt2 = landmarks[p2];
+            links.forEach(([p1, p2]) => {
                 ctx.beginPath();
-                ctx.moveTo(pt1.x * canvas.width, pt1.y * canvas.height);
-                ctx.lineTo(pt2.x * canvas.width, pt2.y * canvas.height);
+                ctx.moveTo(landmarks[p1].x * canvas.width, landmarks[p1].y * canvas.height);
+                ctx.lineTo(landmarks[p2].x * canvas.width, landmarks[p2].y * canvas.height);
                 ctx.stroke();
+            });
+
+            ctx.shadowBlur = 0;
+            landmarks.forEach((pt) => {
+                ctx.beginPath();
+                ctx.arc(pt.x * canvas.width, pt.y * canvas.height, 5, 0, 2 * Math.PI);
+                ctx.fillStyle = '#ff0064';
+                ctx.fill();
             });
         }
 
-        // Função para detectar colisão com o botão virtual
-        function checkButtonHover(fx, fy) {
-            const btnRect = vrButton.getBoundingClientRect();
+        function processVrPhysics(hx, hy) {
+            // Converte a coordenada do dedo 2D para elementos na tela
+            // Como usamos o Raycaster centralizado do A-Frame, a mágica do Meta Quest funciona mirando o centro da tela
+            const el = document.elementFromPoint(hx, hy);
+            
+            // Verifica os cruzamentos através das interseções do motor 3D do A-Frame
+            const intersections = raycaster.intersections;
 
-            // Vê se a ponta do dedo está dentro do retângulo do botão
-            if (fx >= btnRect.left && fx <= btnRect.right && fy >= btnRect.top && fy <= btnRect.bottom) {
-                if (!isHovering) {
-                    isHovering = true;
-                    hoverStartTime = Date.now();
-                    vrButton.style.background = "rgba(0, 255, 200, 0.8)";
-                    vrButton.style.borderColor = "#00ffcc";
-                    vrButton.style.boxShadow = "0 0 30px #00ffcc";
-                    timerDisplay.style.display = "block";
-                }
+            if (intersections && intersections.length > 0) {
+                const targetMesh = intersections[0].el;
 
-                // Calcula o tempo restante
-                const elapsedTime = Date.now() - hoverStartTime;
-                const timeLeft = Math.ceil((TIME_TO_CLICK - elapsedTime) / 1000);
-                
-                if (timeLeft >= 0) {
-                    timerDisplay.innerText = timeLeft;
-                }
+                if (targetMesh && targetMesh.classList.contains('vr-btn')) {
+                    vrTimer.style.display = 'flex';
+                    vrTimer.style.left = `${hx - 22}px`;
+                    vrTimer.style.top = `${hy - 65}px`;
 
-                // Se deu os 3 segundos, executa o clique!
-                if (elapsedTime >= TIME_TO_CLICK) {
-                    resetTimer();
-                    window.location.href = "https://www.youtube.com";
+                    if (hoverElement !== targetMesh) {
+                        hoverElement = targetMesh;
+                        hoverStartTime = Date.now();
+                        targetMesh.setAttribute('scale', '1.1 1.1 1.1');
+                    }
+
+                    const elapsed = Date.now() - hoverStartTime;
+                    const timeLeft = Math.ceil((TIME_TO_CLICK - elapsed) / 1000);
+
+                    if (timeLeft >= 0) {
+                        vrTimer.innerText = timeLeft;
+                    }
+
+                    if (elapsed >= TIME_TO_CLICK) {
+                        execute3DVrAction(targetMesh);
+                        hideTimer();
+                    }
+                    return;
                 }
-            } else {
-                resetTimer();
             }
+            hideTimer();
         }
 
-        // Reseta o jogo se tirar o dedo de cima
-        function resetTimer() {
-            isHovering = false;
+        function hideTimer() {
+            if (hoverElement) {
+                hoverElement.setAttribute('scale', '1 1 1');
+            }
+            hoverElement = null;
             hoverStartTime = null;
-            vrButton.style.background = "rgba(255, 0, 100, 0.6)";
-            vrButton.style.borderColor = "#ff0064";
-            vrButton.style.boxShadow = "0 0 20px #ff0064";
-            timerDisplay.style.display = "none";
+            vrTimer.style.display = 'none';
+        }
+
+        function execute3DVrAction(el) {
+            const action = el.getAttribute('data-action');
+
+            if (action === 'sky') {
+                const color = el.getAttribute('data-color');
+                if (color === 'transparent') {
+                    sky.setAttribute('material', 'opacity: 0; transparent: true;');
+                } else {
+                    sky.setAttribute('material', `color: ${color}; opacity: 0.5; transparent: false;`);
+                }
+            } 
+            else if (action === 'hide-panel') {
+                mainPanel.setAttribute('visible', 'false');
+                emergencyBtn.setAttribute('visible', 'true');
+            } 
+            else if (action === 'show-panel') {
+                mainPanel.setAttribute('visible', 'true');
+                emergencyBtn.setAttribute('visible', 'false');
+            }
         }
     </script>
 </body>
 </html>
-
