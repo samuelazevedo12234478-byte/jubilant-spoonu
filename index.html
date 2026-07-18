@@ -3,9 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Meta Quest Style VR - Espaço 3D</title>
-    
-    <script src="https://aframe.io/releases/1.4.2/aframe.min.js"></script>
+    <title>Interface VR Customizada</title>
     
     <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
     <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
@@ -15,126 +13,241 @@
             box-sizing: border-box;
             margin: 0;
             padding: 0;
+            user-select: none;
         }
-        body, html {
+        body {
+            background-color: #000;
+            font-family: 'Segoe UI', Arial, sans-serif;
+            overflow: hidden;
+            width: 100vw;
+            height: 100vh;
+            color: white;
+        }
+        #webcam {
+            display: none;
+        }
+        #canvas {
             width: 100%;
             height: 100%;
-            overflow: hidden;
-            background-color: #000;
-        }
-        /* Câmera real rodando ao fundo */
-        #webcam {
             position: absolute;
             top: 0;
             left: 0;
-            width: 100%;
-            height: 100%;
-            object-fit: cover;
             z-index: 1;
         }
-        /* Canvas da mão verde sobreposto à câmera */
-        #hand-canvas {
+
+        /* --- PAINEL VR FLUTUANTE CENTRALIZADO --- */
+        #vr-panel {
             position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            z-index: 2;
-            pointer-events: none;
+            top: 45%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            width: 90%;
+            max-width: 500px;
+            background: rgba(20, 25, 35, 0.85);
+            border: 2px solid rgba(0, 255, 200, 0.4);
+            border-radius: 20px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5), 0 0 20px rgba(0, 255, 200, 0.2);
+            z-index: 10;
+            transition: all 0.3s ease;
         }
-        /* O mundo 3D fica por cima de tudo, mas transparente para ver a câmera */
-        a-scene {
-            position: absolute;
-            top: 0;
-            left: 0;
-            width: 100%;
-            height: 100%;
-            z-index: 3;
+
+        .panel-section {
+            margin-bottom: 20px;
         }
-        /* Contador VR flutuante clássico acompanhando o dedo */
-        #vr-timer {
-            position: absolute;
+
+        .section-title {
+            font-size: 14px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: #00ffcc;
+            margin-bottom: 12px;
+            font-weight: bold;
+        }
+
+        /* Linha de Ambientes/Cenários (Top) */
+        .environments-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 10px;
+        }
+        .env-card {
+            height: 55px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+            text-align: center;
+            cursor: pointer;
+        }
+
+        /* Grade de Aplicativos (Bottom) */
+        .apps-grid {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 15px;
+            justify-items: center;
+        }
+        .app-item {
+            width: 65px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+        }
+        .app-icon {
             width: 45px;
             height: 45px;
+            background: rgba(255, 0, 100, 0.6);
+            border: 2px solid #ff0064;
+            border-radius: 12px;
+            box-shadow: 0 0 10px rgba(255, 0, 100, 0.3);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 12px;
+        }
+        .app-label {
+            font-size: 11px;
+            color: #ccc;
+            text-align: center;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            width: 100%;
+        }
+
+        /* --- CONTADOR DE SELEÇÃO VR --- */
+        #vr-timer {
+            position: absolute;
+            width: 40px;
+            height: 40px;
             border-radius: 50%;
-            background: rgba(0, 255, 150, 0.9);
+            background: rgba(0, 255, 200, 0.9);
             color: #000;
-            font-family: Arial, sans-serif;
             font-weight: bold;
             display: none;
             align-items: center;
             justify-content: center;
-            font-size: 20px;
+            font-size: 18px;
             pointer-events: none;
             z-index: 100;
-            box-shadow: 0 0 15px #00ff99;
+            box-shadow: 0 0 15px #00ffcc;
+        }
+
+        /* --- JANELA FLUTUANTE (WEB VIEW INTERNA) --- */
+        #floating-browser {
+            position: absolute;
+            bottom: 5%;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 90%;
+            height: 35%;
+            background: #111;
+            border: 3px solid #00ffcc;
+            border-radius: 15px;
+            box-shadow: 0 0 25px rgba(0, 255, 200, 0.4);
+            display: none;
+            flex-direction: column;
+            overflow: hidden;
+            z-index: 15;
+        }
+        .browser-header {
+            background: #222;
+            padding: 8px 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 12px;
+            border-bottom: 1px solid #333;
+        }
+        .close-btn {
+            color: #ff0064;
+            font-weight: bold;
+            padding: 2px 8px;
+            border: 1px solid #ff0064;
+            border-radius: 5px;
+        }
+        .browser-content {
+            flex: 1;
+            width: 100%;
+            height: 100%;
+            border: none;
+            background: white;
+        }
+
+        /* Elementos interativos VR marcados para detecção */
+        .vr-interactive {
+            transition: all 0.2s ease;
         }
     </style>
 </head>
 <body>
 
     <video id="webcam" autoplay playsinline></video>
-    <canvas id="hand-canvas"></canvas>
-    
-    <div id="vr-timer">2</div>
+    <canvas id="canvas"></canvas>
 
-    <a-scene vr-mode-ui="enabled: false" embedded style="background: transparent;">
-        
-        <a-entity id="camera-rig">
-            <a-camera id="vr-camera" look-controls="magicWindowTrackingEnabled: true; touchEnabled: false;">
-                <a-entity id="laser" raycaster="objects: .vr-btn; showLine: false;"></a-entity>
-            </a-camera>
-        </a-entity>
+    <div id="vr-timer">3</div>
 
-        <a-sky id="env-sky" material="opacity: 0; transparent: true; shader: flat;" radius="10"></a-sky>
+    <div id="vr-panel">
+        <div class="panel-section">
+            <div class="section-title">Espaços Virtuais</div>
+            <div class="environments-grid">
+                <div class="env-card vr-interactive" data-action="env">Praia</div>
+                <div class="env-card vr-interactive" data-action="env">Cidade</div>
+                <div class="env-card vr-interactive" data-action="env">Espaço</div>
+                <div class="env-card vr-interactive" data-action="env">Deserto</div>
+            </div>
+        </div>
 
-        <a-entity id="main-panel" position="0 0 -2.5">
-            
-            <a-plane width="3.2" height="1.8" color="#141923" material="opacity: 0.85; transparent: true; shader: flat; border: 2px solid #00ffcc;" class="panel-bg"></a-plane>
+        <div class="panel-section">
+            <div class="section-title">Aplicações</div>
+            <div class="apps-grid">
+                <div class="app-item vr-interactive" data-action="app" data-url="https://www.wikipedia.org">
+                    <div class="app-icon">Wiki</div>
+                    <div class="app-label">Wikipedia</div>
+                </div>
+                <div class="app-item vr-interactive" data-action="app" data-url="https://www.bing.com">
+                    <div class="app-icon">Bing</div>
+                    <div class="app-label">Navegador</div>
+                </div>
+                <div class="app-item vr-interactive" data-action="app" data-url="https://eddmann.com">
+                    <div class="app-icon">Game</div>
+                    <div class="app-label">Mini Jogos</div>
+                </div>
+                <div class="app-item vr-interactive" data-action="close-panel">
+                    <div class="app-icon" style="background:rgba(80,80,80,0.6); border-color:#aaa;">Ocultar</div>
+                    <div class="app-label">Fechar</div>
+                </div>
+            </div>
+        </div>
+    </div>
 
-            <a-text value="ESPACOS VIRTUAIS" position="-1.4 0.6 0.05" width="4" color="#00ffcc" font="monospace"></a-text>
-
-            <a-plane class="vr-btn" data-action="sky" data-color="#ff9933" position="-1 0.2 0.05" width="0.6" height="0.3" color="#333" 
-                     text="value: Praia; align: center; width: 3.5; color: #fff;"></a-plane>
-                     
-            <a-plane class="vr-btn" data-action="sky" data-color="#0055ff" position="-0.3 0.2 0.05" width="0.6" height="0.3" color="#333" 
-                     text="value: Cidade; align: center; width: 3.5; color: #fff;"></a-plane>
-
-            <a-plane class="vr-btn" data-action="sky" data-color="#4c0099" position="0.4 0.2 0.05" width="0.6" height="0.3" color="#333" 
-                     text="value: Espaco; align: center; width: 3.5; color: #fff;"></a-plane>
-
-            <a-plane class="vr-btn" data-action="sky" data-color="#ff5500" position="1.1 0.2 0.05" width="0.6" height="0.3" color="#333" 
-                     text="value: Deserto; align: center; width: 3.5; color: #fff;"></a-plane>
-
-            <a-text value="INTERFACE DE COMANDO" position="-1.4 -0.1 0.05" width="4" color="#ff0064" font="monospace"></a-text>
-
-            <a-plane class="vr-btn" data-action="hide-panel" position="-0.8 -0.5 0.05" width="1.2" height="0.3" color="#ff0064" 
-                     text="value: OCULTAR PAINEL; align: center; width: 3.5; color: #fff;"></a-plane>
-
-            <a-plane class="vr-btn" data-action="sky" data-color="transparent" position="0.6 -0.5 0.05" width="1.2" height="0.3" color="#555" 
-                     text="value: LIMPAR AMBIENTE; align: center; width: 3.5; color: #fff;"></a-plane>
-        </a-entity>
-
-        <a-plane id="emergency-btn" class="vr-btn" data-action="show-panel" position="1.5 1.2 -2.5" width="0.3" height="0.3" color="#00ffcc" visible="false"
-                 text="value: O; align: center; width: 6; color: #000;"></a-plane>
-
-    </a-scene>
+    <div id="floating-browser">
+        <div class="browser-header">
+            <span id="browser-title">Navegador VR</span>
+            <div class="close-btn vr-interactive" data-action="close-browser">Fechar X</div>
+        </div>
+        <iframe id="browser-iframe" class="browser-content" src=""></iframe>
+    </div>
 
     <script>
         const video = document.getElementById('webcam');
-        const canvas = document.getElementById('hand-canvas');
+        const canvas = document.getElementById('canvas');
         const ctx = canvas.getContext('2d');
         const vrTimer = document.getElementById('vr-timer');
-        
-        // Elementos do A-Frame
-        const raycaster = document.getElementById('laser').components.raycaster;
-        const sky = document.getElementById('env-sky');
-        const mainPanel = document.getElementById('main-panel');
-        const emergencyBtn = document.getElementById('emergency-btn');
+        const floatingBrowser = document.getElementById('floating-browser');
+        const browserIframe = document.getElementById('browser-iframe');
+        const browserTitle = document.getElementById('browser-title');
+        const vrPanel = document.getElementById('vr-panel');
 
         let hoverElement = null;
         let hoverStartTime = null;
-        const TIME_TO_CLICK = 2000; // 2 segundos focando o dedo indicador no botão
+        const TIME_TO_CLICK = 2000; // Reduzido para 2 segundos para ficar mais ágil
 
         function resizeCanvas() {
             canvas.width = window.innerWidth;
@@ -143,7 +256,6 @@
         window.addEventListener('resize', resizeCanvas);
         resizeCanvas();
 
-        // Inicializa o detector estável de mãos do MediaPipe
         const hands = new Hands({
             locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
         });
@@ -157,58 +269,62 @@
 
         hands.onResults(onResults);
 
-        const cameraStream = new Camera(video, {
+        const camera = new Camera(video, {
             onFrame: async () => { await hands.send({ image: video }); },
             width: 640, height: 480, facingMode: 'environment'
         });
-        cameraStream.start();
+        camera.start();
 
         function onResults(results) {
             ctx.save();
             ctx.clearRect(0, 0, canvas.width, canvas.height);
-            
-            // NÃO desenha a imagem do vídeo no canvas! O vídeo roda em plano de fundo nativo via CSS
-            // Isso evita travamentos e atrasos na renderização do celular.
+            ctx.drawImage(results.image, 0, 0, canvas.width, canvas.height);
 
             if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
                 const landmarks = results.multiHandLandmarks[0];
 
-                // Desenha as linhas e articulações VERDE NEON estables
-                drawNeonSkeleton(landmarks);
+                // Desenha a estrutura estável da mão verde neon
+                drawNeonHand(landmarks);
 
                 // Ponta do indicador (Landmark 8)
                 const indexTip = landmarks[8];
                 const fx = indexTip.x * canvas.width;
                 const fy = indexTip.y * canvas.height;
 
-                // Processa a colisão do seu dedo físico com os botões virtuais 3D
-                processVrPhysics(fx, fy);
+                // Posiciona e atualiza o timer perto do dedo indicador
+                updateVrInteraction(fx, fy);
             } else {
-                hideTimer();
+                resetVrTimer();
             }
             ctx.restore();
         }
 
-        function drawNeonSkeleton(landmarks) {
+        // Desenha as conexões e articulações em Verde Neon limpo
+        function drawNeonHand(landmarks) {
             ctx.strokeStyle = '#00ffcc';
-            ctx.lineWidth = 5;
+            ctx.lineWidth = 4;
             ctx.shadowColor = '#00ffcc';
-            ctx.shadowBlur = 10;
+            ctx.shadowBlur = 8;
 
-            const links = [
-                [0,1], [1,2], [2,3], [3,4], [0,5], [5,6], [6,7], [7,8],
-                [9,10], [10,11], [11,12], [13,14], [14,15], [15,16],
-                [0,17], [17,18], [18,19], [19,20], [5,9], [9,13], [13,17]
+            const connections = [
+                [0,1], [1,2], [2,3], [3,4],       
+                [0,5], [5,6], [6,7], [7,8],       
+                [9,10], [10,11], [11,12],         
+                [13,14], [14,15], [15,16],        
+                [0,17], [17,18], [18,19], [19,20],
+                [5,9], [9,13], [13,17]            
             ];
 
-            links.forEach(([p1, p2]) => {
+            connections.forEach(([p1, p2]) => {
                 ctx.beginPath();
                 ctx.moveTo(landmarks[p1].x * canvas.width, landmarks[p1].y * canvas.height);
                 ctx.lineTo(landmarks[p2].x * canvas.width, landmarks[p2].y * canvas.height);
                 ctx.stroke();
             });
 
+            // Restaura o blur para não borrar os círculos das articulações
             ctx.shadowBlur = 0;
+
             landmarks.forEach((pt) => {
                 ctx.beginPath();
                 ctx.arc(pt.x * canvas.width, pt.y * canvas.height, 5, 0, 2 * Math.PI);
@@ -217,72 +333,71 @@
             });
         }
 
-        function processVrPhysics(hx, hy) {
-            // Converte a coordenada do dedo 2D para elementos na tela
-            // Como usamos o Raycaster centralizado do A-Frame, a mágica do Meta Quest funciona mirando o centro da tela
-            const el = document.elementFromPoint(hx, hy);
-            
-            // Verifica os cruzamentos através das interseções do motor 3D do A-Frame
-            const intersections = raycaster.intersections;
+        function updateVrInteraction(x, y) {
+            // Encontra qual elemento sob a ponta do dedo possui a classe interativa
+            const element = document.elementFromPoint(x, y);
+            const interactiveEl = element ? element.closest('.vr-interactive') : null;
 
-            if (intersections && intersections.length > 0) {
-                const targetMesh = intersections[0].el;
+            if (interactiveEl) {
+                // Posiciona o contador visual um pouco acima do seu dedo indicador
+                vrTimer.style.display = 'flex';
+                vrTimer.style.left = `${x - 20}px`;
+                vrTimer.style.top = `${y - 60}px`;
 
-                if (targetMesh && targetMesh.classList.contains('vr-btn')) {
-                    vrTimer.style.display = 'flex';
-                    vrTimer.style.left = `${hx - 22}px`;
-                    vrTimer.style.top = `${hy - 65}px`;
-
-                    if (hoverElement !== targetMesh) {
-                        hoverElement = targetMesh;
-                        hoverStartTime = Date.now();
-                        targetMesh.setAttribute('scale', '1.1 1.1 1.1');
-                    }
-
-                    const elapsed = Date.now() - hoverStartTime;
-                    const timeLeft = Math.ceil((TIME_TO_CLICK - elapsed) / 1000);
-
-                    if (timeLeft >= 0) {
-                        vrTimer.innerText = timeLeft;
-                    }
-
-                    if (elapsed >= TIME_TO_CLICK) {
-                        execute3DVrAction(targetMesh);
-                        hideTimer();
-                    }
-                    return;
+                if (hoverElement !== interactiveEl) {
+                    hoverElement = interactiveEl;
+                    hoverStartTime = Date.now();
+                    interactiveEl.style.transform = 'scale(1.1)';
                 }
+
+                const elapsed = Date.now() - hoverStartTime;
+                const remaining = Math.ceil((TIME_TO_CLICK - elapsed) / 1000);
+
+                if (remaining >= 0) {
+                    vrTimer.innerText = remaining;
+                }
+
+                if (elapsed >= TIME_TO_CLICK) {
+                    triggerVrClick(interactiveEl);
+                    resetVrTimer();
+                }
+            } else {
+                resetVrTimer();
             }
-            hideTimer();
         }
 
-        function hideTimer() {
+        function resetVrTimer() {
             if (hoverElement) {
-                hoverElement.setAttribute('scale', '1 1 1');
+                hoverElement.style.transform = 'scale(1)';
             }
             hoverElement = null;
             hoverStartTime = null;
             vrTimer.style.display = 'none';
         }
 
-        function execute3DVrAction(el) {
-            const action = el.getAttribute('data-action');
-
-            if (action === 'sky') {
-                const color = el.getAttribute('data-color');
-                if (color === 'transparent') {
-                    sky.setAttribute('material', 'opacity: 0; transparent: true;');
-                } else {
-                    sky.setAttribute('material', `color: ${color}; opacity: 0.5; transparent: false;`);
-                }
+        // Executa a ação do botão selecionado pelo dedo
+        function triggerVrClick(element) {
+            const action = element.getAttribute('data-action');
+            
+            if (action === 'app') {
+                const url = element.getAttribute('data-url');
+                const label = element.querySelector('.app-label').innerText;
+                browserTitle.innerText = label;
+                browserIframe.src = url;
+                floatingBrowser.style.display = 'flex';
             } 
-            else if (action === 'hide-panel') {
-                mainPanel.setAttribute('visible', 'false');
-                emergencyBtn.setAttribute('visible', 'true');
-            } 
-            else if (action === 'show-panel') {
-                mainPanel.setAttribute('visible', 'true');
-                emergencyBtn.setAttribute('visible', 'false');
+            else if (action === 'close-browser') {
+                floatingBrowser.style.display = 'none';
+                browserIframe.src = "";
+            }
+            else if (action === 'close-panel') {
+                vrPanel.style.opacity = '0.1'; // Minimiza o menu principal
+            }
+            else if (action === 'env') {
+                // Altera o feedback visual do card de cenário selecionado
+                element.style.background = 'rgba(0, 255, 200, 0.4)';
+                setTimeout(() => { element.style.background = 'rgba(255, 255, 255, 0.1)'; }, 1000);
+                vrPanel.style.opacity = '1'; // Abre novamente o menu se estiver transparente
             }
         }
     </script>
